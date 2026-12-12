@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+        <meta name="description" content="Play a cozy baking-themed memory match against the baker bot." />
+        <meta name="author" content="" />
+        <title>The Great Bake-Off | Memory Match</title>
+        <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
+        <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
+        <link href="https://fonts.googleapis.com/css?family=Lora:400,700,400italic,700italic" rel="stylesheet" type="text/css" />
+        <link href="https://fonts.googleapis.com/css?family=Open+Sans:300italic,400italic,600italic,700italic,800italic,400,300,600,700,800" rel="stylesheet" type="text/css" />
+        <link href="css/styles.css" rel="stylesheet" />
+        <style>
+            :root {
+                --bake-cream: #fff8ed;
+                --bake-pink: #a94858;
+                --bake-rose: #f5d9d4;
+                --bake-brown: #553b32;
+            }
+
+            body {
+                background: var(--bake-cream);
+            }
+
+            header.masthead.bake-masthead {
+                background-image: linear-gradient(rgba(49, 30, 25, 0.3), rgba(49, 30, 25, 0.3)), url("assets/img/gingham-bg.jpg");
+            }
+
+            .game-content {
+                padding-top: 3rem;
+                padding-bottom: 4rem;
+            }
+
+            .game-panel {
+                padding: clamp(1.25rem, 4vw, 2.5rem);
+                border: 1px solid #ead8c7;
+                border-radius: 1.25rem;
+                background: #fffdf9;
+                box-shadow: 0 0.75rem 2rem rgba(85, 59, 50, 0.08);
+            }
+
+            .game-intro {
+                margin-bottom: 1.5rem;
+                color: #66544b;
+                text-align: center;
+            }
+
+            .game-intro h2 {
+                margin-bottom: 0.5rem;
+                color: var(--bake-brown);
+            }
+
+            .mode-controls {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 0.75rem;
+                margin: 1.5rem 0;
+            }
+
+            .mode-button {
+                min-width: 9rem;
+                border: 2px solid var(--bake-pink);
+                border-radius: 999px;
+                padding: 0.6rem 1.25rem;
+                background: #fff;
+                color: var(--bake-pink);
+                font: 700 0.95rem "Open Sans", sans-serif;
+                transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
+            }
+
+            .mode-button:hover {
+                transform: translateY(-2px);
+            }
+
+            .mode-button[aria-pressed="true"] {
+                background: var(--bake-pink);
+                color: #fff;
+            }
+
+            .mode-button:focus-visible,
+            .new-game-button:focus-visible,
+            .memory-card:focus-visible {
+                outline: 3px solid #d88a43;
+                outline-offset: 3px;
+            }
+
+            .scoreboard {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0.85rem;
+                margin: 1.5rem 0 1rem;
+            }
+
+            .score-box {
+                border: 1px solid #ead8c7;
+                border-radius: 0.9rem;
+                padding: 0.9rem 1rem;
+                background: var(--bake-cream);
+                color: var(--bake-brown);
+                text-align: center;
+            }
+
+            .score-box.is-active {
+                border-color: var(--bake-pink);
+                box-shadow: inset 0 0 0 1px var(--bake-pink);
+            }
+
+            .score-label {
+                display: block;
+                font: 700 0.9rem "Open Sans", sans-serif;
+            }
+
+            .score-number {
+                display: block;
+                margin-top: 0.15rem;
+                color: var(--bake-pink);
+                font: 700 1.65rem "Open Sans", sans-serif;
+            }
+
+            .game-status {
+                min-height: 1.75rem;
+                margin: 0.5rem 0 1.25rem;
+                color: var(--bake-brown);
+                font-weight: 700;
+                text-align: center;
+            }
+
+            .memory-board {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: clamp(0.45rem, 2vw, 0.85rem);
+                max-width: 44rem;
+                margin: 0 auto;
+            }
+
+            .memory-card {
+                position: relative;
+                aspect-ratio: 1 / 1;
+                min-width: 0;
+                border: 0;
+                border-radius: 0.85rem;
+                padding: 0;
+                background: transparent;
+                cursor: pointer;
+                perspective: 700px;
+            }
+
+            .memory-card-inner {
+                position: absolute;
+                inset: 0;
+                display: grid;
+                place-items: center;
+                border: 2px solid #e8cbb1;
+                border-radius: 0.85rem;
+                background: linear-gradient(145deg, #fff, #fff4e8);
+                box-shadow: 0 0.2rem 0.45rem rgba(85, 59, 50, 0.11);
+                transition: transform 360ms ease, background-color 180ms ease, border-color 180ms ease;
+                transform-style: preserve-3d;
+            }
+
+            .memory-card.is-flipped .memory-card-inner {
+                border-color: #d7a47a;
+                background: #fffaf3;
+                transform: rotateY(180deg);
+            }
+
+            .memory-card.is-matched .memory-card-inner {
+                border-color: #93aa7b;
+                background: #f0f5e9;
+                box-shadow: 0 0 0 2px rgba(111, 143, 84, 0.15);
+            }
+
+            .card-face {
+                position: absolute;
+                inset: 0;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 0.2rem;
+                backface-visibility: hidden;
+                -webkit-backface-visibility: hidden;
+            }
+
+            .card-back {
+                color: var(--bake-pink);
+                font-size: clamp(1.5rem, 5vw, 2.5rem);
+            }
+
+            .card-front {
+                color: var(--bake-brown);
+                transform: rotateY(180deg);
+            }
+
+            .card-emoji {
+                font-size: clamp(1.8rem, 6vw, 3rem);
+                line-height: 1.1;
+            }
+
+            .card-name {
+                font: 700 clamp(0.58rem, 1.7vw, 0.78rem) "Open Sans", sans-serif;
+            }
+
+            .new-game-row {
+                margin-top: 1.5rem;
+                text-align: center;
+            }
+
+            .new-game-button {
+                border: 0;
+                border-radius: 999px;
+                padding: 0.7rem 1.5rem;
+                background: var(--bake-pink);
+                color: #fff;
+                font: 700 0.95rem "Open Sans", sans-serif;
+            }
+
+            .new-game-button:hover {
+                background: #873a49;
+            }
+
+            @media (min-width: 768px) {
+                .memory-board[data-mode="hard"] {
+                    grid-template-columns: repeat(6, minmax(0, 1fr));
+                }
+            }
+
+            @media (max-width: 380px) {
+                .memory-board {
+                    gap: 0.35rem;
+                }
+
+                .memory-card,
+                .memory-card-inner {
+                    border-radius: 0.6rem;
+                }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                .memory-card-inner,
+                .mode-button {
+                    transition: none;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <nav class="navbar navbar-expand-lg navbar-light" id="mainNav">
+            <div class="container px-4 px-lg-5">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarResponsive" aria-controls="navbarResponsive" aria-expanded="false" aria-label="Toggle navigation">
+                    Menu
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarResponsive">
+                    <ul class="navbar-nav ms-auto py-4 py-lg-0">
+                        <li class="nav-item"><a class="nav-link px-lg-3 py-3 py-lg-4" href="index.html">Home</a></li>
+                        <li class="nav-item"><a class="nav-link px-lg-3 py-3 py-lg-4" href="webapp.html" aria-current="page">The Great Bake Off - Game</a></li>
+                        <li class="nav-item"><a class="nav-link px-lg-3 py-3 py-lg-4" href="fromscratch.html">From Scratch</a></li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+        <header class="masthead bake-masthead">
+            <div class="container position-relative px-4 px-lg-5">
+                <div class="row gx-4 gx-lg-5 justify-content-center">
+                    <div class="col-md-10 col-lg-8 col-xl-7">
+                        <div class="page-heading">
+                            <h1>The Great Bake-Off</h1>
+                            <span class="subheading">A sweet little memory match</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+        <main class="game-content">
+            <div class="container px-4 px-lg-5">
+                <div class="row justify-content-center">
+                    <div class="col-lg-10 col-xl-9">
+                        <section class="game-panel" id="gameApp" aria-labelledby="gameTitle">
+                            <div class="game-intro">
+                                <h2 id="gameTitle">Match the bakes</h2>
+                                <p>Find matching pairs to earn points. Match a pair to take another turn. The player with the most pairs wins!</p>
+                            </div>
+                            <div class="mode-controls" role="group" aria-label="Choose a game difficulty">
+                                <button class="mode-button" id="normalMode" type="button" aria-pressed="true">Normal</button>
+                                <button class="mode-button" id="hardMode" type="button" aria-pressed="false">Hard</button>
+                            </div>
+                            <div class="scoreboard" aria-label="Current score">
+                                <div class="score-box is-active" id="playerScoreBox">
+                                    <span class="score-label">You</span>
+                                    <span class="score-number" id="playerScore">0</span>
+                                </div>
+                                <div class="score-box" id="botScoreBox">
+                                    <span class="score-label">Baker Bot</span>
+                                    <span class="score-number" id="botScore">0</span>
+                                </div>
+                            </div>
+                            <p class="game-status" id="gameStatus" role="status" aria-live="polite"></p>
+                            <div class="memory-board" id="memoryBoard" data-mode="normal" aria-label="Memory match cards"></div>
+                            <div class="new-game-row">
+                                <button class="new-game-button" id="newGame" type="button">Start a new game</button>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </main>
+        <footer class="border-top">
+            <div class="container px-4 px-lg-5">
+                <div class="row gx-4 gx-lg-5 justify-content-center">
+                    <div class="col-md-10 col-lg-8 col-xl-7">
+                        <div class="small text-center text-muted fst-italic">Copyright &copy; Mallory Nelson</div>
+                    </div>
+                </div>
+            </div>
+        </footer>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="js/scripts.js"></script>
+        <script>
+            (() => {
+                const treats = [
+                    { icon: "🥐", name: "Croissant" },
+                    { icon: "🥯", name: "Bagel" },
+                    { icon: "🍞", name: "Bread" },
+                    { icon: "🥖", name: "Baguette" },
+                    { icon: "🥨", name: "Pretzel" },
+                    { icon: "🥞", name: "Pancakes" },
+                    { icon: "🧇", name: "Waffle" },
+                    { icon: "🧁", name: "Cupcake" },
+                    { icon: "🍰", name: "Cake" },
+                    { icon: "🍪", name: "Cookie" },
+                    { icon: "🍩", name: "Doughnut" }
+                ];
+                const board = document.getElementById("memoryBoard");
+                const status = document.getElementById("gameStatus");
+                const playerScore = document.getElementById("playerScore");
+                const botScore = document.getElementById("botScore");
+                const playerScoreBox = document.getElementById("playerScoreBox");
+                const botScoreBox = document.getElementById("botScoreBox");
+                const normalMode = document.getElementById("normalMode");
+                const hardMode = document.getElementById("hardMode");
+                const newGameButton = document.getElementById("newGame");
+                const state = {
+                    cards: [],
+                    mode: "normal",
+                    turn: "player",
+                    firstCard: null,
+                    locked: false,
+                    scores: { player: 0, bot: 0 },
+                    matchedPairs: 0,
+                    memory: new Map(),
+                    timer: null,
+                    finished: false
+                };
+
+                function schedule(callback, delay) {
+                    state.timer = window.setTimeout(callback, delay);
+                }
+
+                function updateScoreboard() {
+                    playerScore.textContent = state.scores.player;
+                    botScore.textContent = state.scores.bot;
+                    playerScoreBox.classList.toggle("is-active", !state.finished && state.turn === "player");
+                    botScoreBox.classList.toggle("is-active", !state.finished && state.turn === "bot");
+                }
+
+                function updateStatus(message) {
+                    status.textContent = message;
+                    updateScoreboard();
+                }
+
+                function renderCard(index) {
+                    const card = state.cards[index];
+                    const button = document.createElement("button");
+                    const inner = document.createElement("span");
+                    const back = document.createElement("span");
+                    const front = document.createElement("span");
+                    const icon = document.createElement("span");
+                    const name = document.createElement("span");
+
+                    button.className = "memory-card";
+                    button.type = "button";
+                    button.dataset.index = index;
+
+                    inner.className = "memory-card-inner";
+                    back.className = "card-face card-back";
+                    back.setAttribute("aria-hidden", "true");
+                    back.textContent = "✿";
+                    front.className = "card-face card-front";
+                    front.setAttribute("aria-hidden", "true");
+                    icon.className = "card-emoji";
+                    icon.textContent = card.icon;
+                    name.className = "card-name";
+                    name.textContent = card.name;
+                    front.append(icon, name);
+                    inner.append(back, front);
+                    button.append(inner);
+                    button.addEventListener("click", () => selectCard(index));
+                    updateCard(button, index);
+                    return button;
+                }
+
+                function updateCard(button, index) {
+                    const card = state.cards[index];
+                    const isShown = card.faceUp || card.matched;
+                    button.classList.toggle("is-flipped", isShown);
+                    button.classList.toggle("is-matched", card.matched);
+                    button.disabled = card.matched;
+                    button.setAttribute("aria-pressed", String(isShown));
+                    button.setAttribute("aria-label", isShown ? card.name : `Face-down card ${index + 1}`);
+                }
+
+                function renderBoard() {
+                    board.dataset.mode = state.mode;
+                    board.replaceChildren(...state.cards.map((_, index) => renderCard(index)));
+                }
+
+                function rememberCard(index) {
+                    state.memory.delete(index);
+                    state.memory.set(index, state.cards[index].icon);
+                    if (state.mode === "normal") {
+                        while (state.memory.size > 4) {
+                            state.memory.delete(state.memory.keys().next().value);
+                        }
+                    }
+                }
+
+                function showCard(index) {
+                    state.cards[index].faceUp = true;
+                    rememberCard(index);
+                    updateCard(board.children[index], index);
+                }
+
+                function hideCard(index) {
+                    state.cards[index].faceUp = false;
+                    updateCard(board.children[index], index);
+                }
+
+                function selectCard(index) {
+                    if (state.finished || state.locked || state.turn !== "player") return;
+                    const card = state.cards[index];
+                    if (!card || card.faceUp || card.matched) return;
+
+                    showCard(index);
+                    if (state.firstCard === null) {
+                        state.firstCard = index;
+                        updateStatus("Choose one more card.");
+                        return;
+                    }
+                    resolveTurn("player", state.firstCard, index);
+                }
+
+                function resolveTurn(player, firstIndex, secondIndex) {
+                    const first = state.cards[firstIndex];
+                    const second = state.cards[secondIndex];
+                    state.locked = true;
+
+                    if (first.icon === second.icon) {
+                        first.matched = true;
+                        second.matched = true;
+                        state.matchedPairs += 1;
+                        state.scores[player] += 1;
+                        state.memory.delete(firstIndex);
+                        state.memory.delete(secondIndex);
+                        state.firstCard = null;
+                        state.locked = false;
+                        updateCard(board.children[firstIndex], firstIndex);
+                        updateCard(board.children[secondIndex], secondIndex);
+
+                        if (state.matchedPairs === state.cards.length / 2) {
+                            finishGame();
+                        } else if (player === "bot") {
+                            updateStatus("Baker Bot found a pair and gets another turn!");
+                            schedule(playBotTurn, 750);
+                        } else {
+                            updateStatus("A match! You get another turn.");
+                        }
+                        return;
+                    }
+
+                    updateStatus(player === "bot" ? "No match. Your turn is next." : "Not a match. Baker Bot is thinking...");
+                    schedule(() => {
+                        hideCard(firstIndex);
+                        hideCard(secondIndex);
+                        state.firstCard = null;
+                        state.locked = false;
+                        state.turn = player === "player" ? "bot" : "player";
+                        if (state.turn === "bot") {
+                            updateStatus("Baker Bot is choosing two cards...");
+                            schedule(playBotTurn, 700);
+                        } else {
+                            updateStatus("Your turn. Choose a card.");
+                        }
+                    }, 950);
+                }
+
+                function knownPair() {
+                    const byTreat = new Map();
+                    state.memory.forEach((icon, index) => {
+                        const card = state.cards[index];
+                        if (!card || card.matched || card.faceUp) return;
+                        if (!byTreat.has(icon)) byTreat.set(icon, []);
+                        byTreat.get(icon).push(index);
+                    });
+                    for (const indexes of byTreat.values()) {
+                        if (indexes.length >= 2) return indexes.slice(0, 2);
+                    }
+                    return null;
+                }
+
+                function availableCards(excludeIndex) {
+                    return state.cards
+                        .map((card, index) => ({ card, index }))
+                        .filter(({ card, index }) => !card.matched && !card.faceUp && index !== excludeIndex)
+                        .map(({ index }) => index);
+                }
+
+                function randomCard(indexes) {
+                    return indexes[Math.floor(Math.random() * indexes.length)];
+                }
+
+                function shuffle(cards) {
+                    for (let index = cards.length - 1; index > 0; index -= 1) {
+                        const swapIndex = Math.floor(Math.random() * (index + 1));
+                        [cards[index], cards[swapIndex]] = [cards[swapIndex], cards[index]];
+                    }
+                    return cards;
+                }
+
+                function playBotTurn() {
+                    if (state.finished || state.turn !== "bot") return;
+
+                    const pair = knownPair();
+                    const useMemory = pair && (state.mode === "hard" || Math.random() < 0.45);
+                    const firstIndex = useMemory ? pair[0] : randomCard(availableCards());
+                    if (firstIndex === undefined) return;
+
+                    state.firstCard = firstIndex;
+                    showCard(firstIndex);
+                    updateStatus("Baker Bot turns over a card...");
+                    schedule(() => {
+                        const matchingKnownCard = state.memory
+                            .entries()
+                            .find(([index, icon]) => index !== firstIndex && icon === state.cards[firstIndex].icon && !state.cards[index].matched && !state.cards[index].faceUp);
+                        const secondIndex = matchingKnownCard
+                            ? matchingKnownCard[0]
+                            : randomCard(availableCards(firstIndex));
+                        if (secondIndex === undefined) return;
+                        showCard(secondIndex);
+                        resolveTurn("bot", firstIndex, secondIndex);
+                    }, 700);
+                }
+
+                function finishGame() {
+                    state.finished = true;
+                    if (state.scores.player > state.scores.bot) {
+                        updateStatus(`You win the bake-off, ${state.scores.player} to ${state.scores.bot}!`);
+                    } else if (state.scores.bot > state.scores.player) {
+                        updateStatus(`Baker Bot wins, ${state.scores.bot} to ${state.scores.player}. Better luck next bake!`);
+                    } else {
+                        updateStatus(`It's a tie! You both found ${state.scores.player} pairs.`);
+                    }
+                }
+
+                function startGame(mode) {
+                    window.clearTimeout(state.timer);
+                    state.mode = mode;
+                    state.turn = "player";
+                    state.firstCard = null;
+                    state.locked = false;
+                    state.scores = { player: 0, bot: 0 };
+                    state.matchedPairs = 0;
+                    state.memory = new Map();
+                    state.finished = false;
+
+                    state.cards = treats
+                        .flatMap((treat) => [
+                            { ...treat, faceUp: false, matched: false },
+                            { ...treat, faceUp: false, matched: false }
+                        ]);
+                    state.cards = shuffle(state.cards);
+
+                    normalMode.setAttribute("aria-pressed", String(mode === "normal"));
+                    hardMode.setAttribute("aria-pressed", String(mode === "hard"));
+                    renderBoard();
+                    updateStatus(mode === "hard"
+                        ? "Hard mode: the bot remembers every card. Your turn!"
+                        : "Normal mode: the bot has a short memory. Your turn!");
+                }
+
+                normalMode.addEventListener("click", () => startGame("normal"));
+                hardMode.addEventListener("click", () => startGame("hard"));
+                newGameButton.addEventListener("click", () => startGame(state.mode));
+                startGame("normal");
+            })();
+        </script>
+    </body>
+</html>
